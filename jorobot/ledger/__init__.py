@@ -6,7 +6,7 @@ five idle nodes. LangGraph is optional; the node functions are the contract,
 the library is the runner.
 
 The OpenChamber plugin reads this snapshot directly. Renaming a steering
-field here requires the same rename in ``.opencode/plugins/jorobot/index.ts``.
+field here requires the same rename in ``openchamber/plugin/index.js``.
 """
 
 from .schema import FailureClass, LedgerState, empty_state

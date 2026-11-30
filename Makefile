@@ -1,12 +1,17 @@
-# OpenChamber for this repository.
+# JoroBot on OpenCode / OpenChamber.
 #
-#   make install   venv + harness (dev and ledger extras)
-#   make start     private server at http://127.0.0.1:4747
-#   make stop      idle evaluation, then SIGTERM that server
-#   make status    pid, URL, and whether that process is alive
+#   make install              plugin if OpenCode or OpenChamber is installed,
+#                             otherwise the self-contained harness
+#   make install-plugin       plugin for an existing OpenCode or OpenChamber
+#   make install-standalone   this repository as the coding harness
+#   make start                private server at http://127.0.0.1:4747
+#   make stop                 idle evaluation, then SIGTERM that server
+#
+# Both installs leave provider login to OpenCode (`opencode auth login`,
+# then /models). They do not read or write opencode.json.
 #
 # JOROBOT_HOST and JOROBOT_PORT choose the bind address.
-# JOROBOT_MODEL selects the backend the shutdown evaluation uses.
+# JOROBOT_MODEL selects the backend a shutdown evaluation uses.
 # Unset (or fake) evaluates with the fake backend.
 
 .DEFAULT_GOAL := help
@@ -20,21 +25,34 @@ JOROBOT_PORT ?= 4747
 export JOROBOT_HOST
 export JOROBOT_PORT
 
-.PHONY: help install start stop status
+.PHONY: help install install-plugin install-standalone uninstall-plugin python-harness start stop status
 
 help:
-	@echo "make install   venv + harness (dev, ledger extras)"
-	@echo "make start     OpenChamber at http://$(JOROBOT_HOST):$(JOROBOT_PORT)"
-	@echo "make stop      idle evaluation, then shut that server down"
-	@echo "make status    pid and URL of the server make start launched"
+	@echo "make install              plugin if OpenCode or OpenChamber is installed, else the harness"
+	@echo "make install-plugin       plugin for an existing OpenCode or OpenChamber"
+	@echo "make install-standalone   this repository as the coding harness"
+	@echo "make start                OpenChamber at http://$(JOROBOT_HOST):$(JOROBOT_PORT)"
+	@echo "make stop                 idle evaluation, then shut that server down"
+	@echo "make status               pid and URL of the server make start launched"
+	@echo "make uninstall-plugin     remove the OpenCode plugin link"
+	@echo "Then: opencode auth login, and /models. That is the provider setup."
 
-install:
-	@command -v opencode >/dev/null || { echo "OpenCode CLI not found on PATH. Install it from https://opencode.ai and rerun make install."; exit 1; }
+python-harness:
 	$(PYTHON) -m venv $(ROOT)/.venv
 	cd $(ROOT) && $(PY) -m pip install -U pip
 	cd $(ROOT) && $(PY) -m pip install -e '.[dev,ledger]'
-	@echo "Installed. Start the app with: make start"
-	@echo "Local weight edits: $(PY) -m pip install -e '.[local]'"
+
+install: python-harness
+	$(PY) $(ROOT)/scripts/install.py auto
+
+install-plugin: python-harness
+	$(PY) $(ROOT)/scripts/install.py plugin
+
+install-standalone: python-harness
+	$(PY) $(ROOT)/scripts/install.py standalone
+
+uninstall-plugin:
+	$(PY) $(ROOT)/scripts/install.py uninstall-plugin
 
 start stop status:
 	$(PY) $(ROOT)/scripts/appctl.py $@

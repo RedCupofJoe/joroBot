@@ -30,7 +30,7 @@ jorobot/
   rewriter/    contrast vectors · rank-1 Δ + SVD compression · PEFT LoRA store
   idle/        ingest → diagnose → propose → test → commit · judge · scheduler
   harness/     capture + OpenChamber harvest + process control (opencode.py, server.py)
-.opencode/plugins/jorobot/index.ts   OpenChamber plugin: heartbeat, capture, steering injection
+openchamber/plugin/index.js         OpenCode/OpenChamber plugin (linked from .opencode/plugins/jorobot)
 scripts/run_idle_session.py          one idle session (--dry-run = fake backend)
 scripts/show_ledger.py               inspect decisions, active steering, edits
 docs/ARCHITECTURE.md                 design
@@ -39,10 +39,12 @@ docs/ARCHITECTURE.md                 design
 ## Commands
 
 ```bash
-make install                                      # venv + dev/ledger extras
+make install                                      # plugin if OpenCode or OpenChamber is installed, else the harness
+make install-plugin                             # force the plugin
+make install-standalone                         # force the self-contained harness
 make start                                        # OpenChamber for this repo
 make stop                                         # idle evaluation, then shut it down
-.venv/bin/python -m pytest tests/ -q              # tests (36, must stay green)
+.venv/bin/python -m pytest tests/ -q              # tests (47, must stay green)
 .venv/bin/python scripts/run_idle_session.py --dry-run   # offline end-to-end demo
 .venv/bin/python scripts/show_ledger.py           # what the harness learned
 ```
@@ -78,9 +80,12 @@ make stop                                         # idle evaluation, then shut i
 
 ## OpenChamber integration
 
-- Plugin `.opencode/plugins/jorobot/index.ts` auto-loads. On every model
+- Plugin `openchamber/plugin/index.js` auto-loads from
+  `.opencode/plugins/jorobot` (standalone) and from
+  `~/.config/opencode/plugins/jorobot` after `make install-plugin`. On every model
   dispatch it: writes the activity heartbeat (skipping the `jorobot-idle`
-  agent), snapshots the transcript to `data/transcripts/<sessionID>.json`,
+  agent), snapshots the transcript (`data/transcripts` for the standalone
+  harness, `<project>/.jorobot/transcripts` in plugin mode),
   and injects active model-scoped steering lines from the ledger into the
   system prompt. All three steps are try/except-wrapped — keep it that way;
   the plugin must never break host sessions.

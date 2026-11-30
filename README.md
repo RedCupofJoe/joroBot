@@ -25,7 +25,7 @@ Two clocks share one ledger. While someone is chatting, the OpenChamber plugin r
 flowchart TB
   subgraph chatTime [Chat time]
     Person[Person] --> OpenChamber[OpenChamber chat]
-    OpenChamber --> Plugin["plugin: .opencode/plugins/jorobot/index.ts"]
+    OpenChamber --> Plugin["plugin: openchamber/plugin/index.js"]
     Plugin -->|write transcript| Transcripts["data/transcripts"]
     Plugin -->|write heartbeat| Heartbeat["data/last_activity.json"]
     Plugin -->|read active steering| Ledger
@@ -80,7 +80,7 @@ How to read the picture:
 
 | Box | File | What a change here affects |
 |---|---|---|
-| Plugin | `.opencode/plugins/jorobot/index.ts` | Live chats. It must not throw. It reads `state["steering"]` where `active` is true and `model` matches the chat. |
+| Plugin | `openchamber/plugin/index.js` | Live chats. It must not throw. It reads `state["steering"]` where `active` is true and `model` matches the chat. |
 | Ledger | `jorobot/ledger/schema.py`, `store.py` | The only memory that survives a model swap. Do not hand-edit `data/state.json`. |
 | Idle loop | `jorobot/idle/nodes.py`, `session.py` | Order is fixed: ingest, diagnose, propose, test, commit. Nodes share a `ctx` dict; the keys are documented on each function. |
 | LangGraph | `jorobot/ledger/state.py` | Runs that order. The inner node wrapper stays unannotated. |
@@ -90,29 +90,41 @@ How to read the picture:
 
 The long-form contract, including the rank-1 formula and the store layout, is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Run
+## Install
+
+`make install` checks the machine first. OpenCode on `PATH`, an OpenCode
+config file, or an OpenCode or OpenChamber app means JoroBot registers as a
+plugin. When none of those are present, it installs this repository as the
+self-contained harness. Provider accounts and the model you chat with stay
+in OpenCode either way: `opencode auth login`, then `/models` (or `/connect`
+and `/models` inside the chat).
 
 ```bash
-make install
+make install          # chooses plugin or the self-contained harness
+make install-plugin   # force the plugin
+make install-standalone
 make start
 make stop
 ```
 
-`make install` creates `.venv` and installs the harness (`dev` and `ledger`
-extras). The OpenCode CLI has to be on `PATH`
-([opencode.ai](https://opencode.ai)).
-
-`make start` launches a private OpenChamber server for this repository at
-<http://127.0.0.1:4747> and loads `.opencode/plugins/jorobot`. `JOROBOT_HOST`
-and `JOROBOT_PORT` change the bind address. The pid and log are written to
-`data/run/`. `make status` prints the pid and URL.
+The harness serves this repository at <http://127.0.0.1:4747>. OpenChamber
+can use that server from Settings → General → OpenCode Server. The OpenCode
+v2 CLI has to be on `PATH` for that mode
+([install OpenCode](https://opencode.ai/docs)). `JOROBOT_HOST` and
+`JOROBOT_PORT` change the bind address. `make status` prints the pid and URL.
 
 `make stop` runs one idle evaluation (`scripts/run_idle_session.py`) while
 that server is still up, then sends SIGTERM and waits for the process to
 exit. The evaluation always runs, so a chat that just finished is included.
 With `JOROBOT_MODEL` unset, the evaluation uses the fake backend. Set
 `JOROBOT_MODEL` to the model you want assessed before stopping. The ledger
-stays in place; stop appends that evaluation.
+stays in `data/`; stop appends that evaluation.
+
+`make install-plugin` registers `openchamber/plugin` for every OpenCode
+project and prints the folder to add in OpenChamber (Settings → Extensions).
+Each project's ledger is stored in that project's `.jorobot/` directory.
+`make uninstall-plugin` removes the OpenCode link and leaves provider
+settings where they are.
 
 Local weight edits use the `local` extra:
 

@@ -9,3 +9,5 @@ build/
 
 # JoroBot runtime data (ledger snapshots, LoRA store, session transcripts)
 data/
+# Per-project ledger when this repo is opened with the plugin install
+.jorobot/
