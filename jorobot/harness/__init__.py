@@ -2,7 +2,8 @@
 
 ``opencode.harvest`` reads plugin snapshots in ``data/transcripts``.
 ``capture`` records the practice-task session the idle loop runs itself.
-``server`` starts and stops the OpenChamber process for this repository.
+``server`` starts and stops the harness. ``console`` is the PatternFly UI
+the harness serves.
 Harvest and capture do not decide whether an edit is kept.
 """
 

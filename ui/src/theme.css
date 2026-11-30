@@ -1,0 +1,165 @@
+/*
+ * Logo palette on PatternFly 6 dark tokens.
+ * Black field, gunmetal structure, bright yellow for the joro body and marks.
+ */
+html.pf-v6-theme-dark {
+  --pf-t--global--color--brand--default: #ffe14a;
+  --pf-t--global--color--brand--hover: #fff176;
+  --pf-t--global--color--brand--clicked: #e6c200;
+  --pf-t--global--text--color--brand--default: #ffe14a;
+  --pf-t--global--icon--color--brand--default: #ffe14a;
+  --pf-t--global--background--color--primary--default: #000000;
+  --pf-t--global--background--color--secondary--default: #1e272d;
+  --pf-t--global--border--color--default: #3a454c;
+  --pf-t--global--text--color--regular: #d7dde2;
+  --pf-t--global--text--color--subtle: #8e9aa3;
+  --jorobot-black: #000000;
+  --jorobot-panel: #242c32;
+  --jorobot-steel: #8e9aa3;
+  --jorobot-yellow: #ffe14a;
+}
+
+body {
+  background: var(--jorobot-black);
+  color: #d7dde2;
+}
+
+html.pf-v6-theme-dark .pf-v6-c-page,
+html.pf-v6-theme-dark .pf-v6-c-page__main,
+html.pf-v6-theme-dark .pf-v6-c-page__main-container,
+html.pf-v6-theme-dark .pf-v6-c-masthead {
+  background-color: #000000;
+}
+
+html.pf-v6-theme-dark .pf-v6-c-masthead {
+  border-bottom: 1px solid #3a454c;
+  box-shadow: inset 0 -2px 0 #ffe14a;
+}
+
+html.pf-v6-theme-dark .pf-v6-c-page__sidebar,
+html.pf-v6-theme-dark .pf-v6-c-page__sidebar-body {
+  background-color: #1e272d;
+  border-right: 1px solid #3a454c;
+}
+
+html.pf-v6-theme-dark .pf-v6-c-nav__link.pf-m-current {
+  background-color: #242c32;
+  color: #ffe14a;
+}
+
+.jorobot-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.jorobot-brand img {
+  height: 72px;
+  width: auto;
+}
+
+html.pf-v6-theme-dark .pf-v6-c-button.pf-m-primary {
+  background-color: #ffe14a;
+  color: #000000;
+}
+
+html.pf-v6-theme-dark .pf-v6-c-button.pf-m-primary:hover {
+  background-color: #fff176;
+}
+
+.jorobot-wordmark {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.jorobot-wordmark strong {
+  color: #9aa6b0;
+  letter-spacing: 0.18em;
+  font-size: 1.05rem;
+}
+
+.jorobot-wordmark span {
+  color: var(--jorobot-yellow);
+  letter-spacing: 0.22em;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+
+.jorobot-hero {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 1.5rem;
+  align-items: center;
+  background: var(--jorobot-panel);
+  border: 1px solid #3a454c;
+  border-top: 2px solid var(--jorobot-yellow);
+  padding: 1.25rem 1.5rem;
+}
+
+.jorobot-hero img {
+  width: 160px;
+  height: auto;
+}
+
+.jorobot-kicker {
+  color: var(--jorobot-yellow);
+  letter-spacing: 0.2em;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  margin: 0 0 0.35rem;
+}
+
+html.pf-v6-theme-dark .pf-v6-c-card {
+  background-color: #242c32;
+  border-top: 2px solid #ffe14a;
+}
+
+html.pf-v6-theme-dark .pf-v6-c-label.pf-m-yellow {
+  --pf-t--global--color--status--warning--default: #ffe14a;
+  color: #ffe14a;
+}
+
+.jorobot-stat {
+  font-size: 1.75rem;
+  color: #f2f2f2;
+  font-weight: 600;
+}
+
+.jorobot-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 16rem;
+}
+
+.jorobot-bubble {
+  max-width: 42rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #3a454c;
+  background: #1e272d;
+}
+
+.jorobot-bubble.user {
+  align-self: flex-end;
+  border-top: 2px solid var(--jorobot-yellow);
+}
+
+.jorobot-bubble.assistant {
+  align-self: flex-start;
+  border-top: 2px solid var(--jorobot-steel);
+}
+
+.jorobot-role {
+  color: var(--jorobot-steel);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+
+@media (max-width: 700px) {
+  .jorobot-hero {
+    grid-template-columns: 1fr;
+  }
+}

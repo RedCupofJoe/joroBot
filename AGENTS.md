@@ -29,8 +29,9 @@ jorobot/
   eval/        grader g(x,y) · cut/repetition classifiers · paired test (paper Eq. 3) · task bank
   rewriter/    contrast vectors · rank-1 Δ + SVD compression · PEFT LoRA store
   idle/        ingest → diagnose → propose → test → commit · judge · scheduler
-  harness/     capture + OpenChamber harvest + process control (opencode.py, server.py)
+  harness/     capture + OpenChamber harvest + process control (opencode.py, server.py, console.py)
 openchamber/plugin/index.js         OpenCode/OpenChamber plugin (linked from .opencode/plugins/jorobot)
+ui/                                  PatternFly console for the self-contained harness
 scripts/run_idle_session.py          one idle session (--dry-run = fake backend)
 scripts/show_ledger.py               inspect decisions, active steering, edits
 docs/ARCHITECTURE.md                 design
@@ -42,9 +43,10 @@ docs/ARCHITECTURE.md                 design
 make install                                      # plugin if OpenCode or OpenChamber is installed, else the harness
 make install-plugin                             # force the plugin
 make install-standalone                         # force the self-contained harness
-make start                                        # OpenChamber for this repo
+make ui                                           # build the PatternFly console
+make start                                        # PatternFly console; OpenCode on the next port
 make stop                                         # idle evaluation, then shut it down
-.venv/bin/python -m pytest tests/ -q              # tests (47, must stay green)
+.venv/bin/python -m pytest tests/ -q              # tests (51, must stay green)
 .venv/bin/python scripts/run_idle_session.py --dry-run   # offline end-to-end demo
 .venv/bin/python scripts/show_ledger.py           # what the harness learned
 ```

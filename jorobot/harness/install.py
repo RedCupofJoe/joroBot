@@ -10,8 +10,8 @@ Two modes, one provider setup:
   reads or writes ``opencode.json``: provider keys stay where ``opencode
   auth login`` put them.
 * ``standalone`` — this repository is the coding harness. ``make start``
-  serves OpenCode here with the project plugin linked from ``.opencode``.
-  OpenChamber attaches to that server. Provider login is still OpenCode's.
+  serves the PatternFly console. OpenCode runs beside it, with the project
+  plugin linked from ``.opencode``. Provider login is still OpenCode's.
 
 ``JOROBOT_CONFIG_HOME`` overrides the parent of the ``opencode`` and
 ``jorobot`` config directories (default ``$XDG_CONFIG_HOME`` or
@@ -248,13 +248,13 @@ def next_steps(mode: str, root: Path = ROOT, link: Path | None = None) -> str:
             "(local:<hf-id> or an API model id)."
         )
     return (
-        "This repository is the JoroBot coding harness, on OpenCode.\n"
-        "  make start    OpenCode for this repo at http://127.0.0.1:4747\n"
+        "This repository is the JoroBot coding harness.\n"
+        "  make start    PatternFly console at http://127.0.0.1:4747\n"
         "  make stop     idle evaluation, then shut that server down\n"
         "\n"
-        "OpenChamber can use that server: Settings → General → OpenCode Server, "
-        "and point it at http://127.0.0.1:4747 "
-        "(shared OpenCode service, or OPENCODE_HOST).\n"
+        "The console uses the JoroBot logo palette. OpenCode, the coding agent, "
+        "listens on the next port and the console proxies it. OpenChamber can "
+        "attach to that OpenCode port from Settings → General → OpenCode Server.\n"
         "\n"
         + auth
         + "\n\n"

@@ -107,11 +107,31 @@ make start
 make stop
 ```
 
-The harness serves this repository at <http://127.0.0.1:4747>. OpenChamber
-can use that server from Settings → General → OpenCode Server. The OpenCode
-v2 CLI has to be on `PATH` for that mode
+The harness serves a PatternFly console at <http://127.0.0.1:4747>. The
+console uses the logo palette: black field, gunmetal structure, bright yellow
+marks.
+
+![Overview](docs/images/console-overview.png)
+
+Overview shows active steering, session counts, and the latest diagnosis.
+
+![Ledger](docs/images/console-ledger.png)
+
+Ledger lists steering lines and weight edits with the decision recorded for each one.
+
+![Workspace](docs/images/console-workspace.png)
+
+Workspace is a coding session. Prompts are proxied to OpenCode.
+
+OpenCode, the coding agent, listens on the next port
+(`JOROBOT_OPENCODE_PORT`, default 4748) and the console proxies session
+calls to it. Plugin installs keep the OpenCode or OpenChamber UI you
+already use. `make ui` builds the React app; `make start` builds it when
+`ui/dist` is missing and `npm` is on `PATH`. The OpenCode v2 CLI has to be
+on `PATH` for the agent
 ([install OpenCode](https://opencode.ai/docs)). `JOROBOT_HOST` and
-`JOROBOT_PORT` change the bind address. `make status` prints the pid and URL.
+`JOROBOT_PORT` change the console address. `make status` prints the pid
+and URL.
 
 `make stop` runs one idle evaluation (`scripts/run_idle_session.py`) while
 that server is still up, then sends SIGTERM and waits for the process to

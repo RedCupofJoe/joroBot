@@ -4,7 +4,7 @@
 #                             otherwise the self-contained harness
 #   make install-plugin       plugin for an existing OpenCode or OpenChamber
 #   make install-standalone   this repository as the coding harness
-#   make start                private server at http://127.0.0.1:4747
+#   make start                PatternFly console at http://127.0.0.1:4747
 #   make stop                 idle evaluation, then SIGTERM that server
 #
 # Both installs leave provider login to OpenCode (`opencode auth login`,
@@ -25,13 +25,14 @@ JOROBOT_PORT ?= 4747
 export JOROBOT_HOST
 export JOROBOT_PORT
 
-.PHONY: help install install-plugin install-standalone uninstall-plugin python-harness start stop status
+.PHONY: help install install-plugin install-standalone uninstall-plugin python-harness ui start stop status
 
 help:
 	@echo "make install              plugin if OpenCode or OpenChamber is installed, else the harness"
 	@echo "make install-plugin       plugin for an existing OpenCode or OpenChamber"
 	@echo "make install-standalone   this repository as the coding harness"
-	@echo "make start                OpenChamber at http://$(JOROBOT_HOST):$(JOROBOT_PORT)"
+	@echo "make ui                   build the PatternFly console"
+	@echo "make start                PatternFly console at http://$(JOROBOT_HOST):$(JOROBOT_PORT)"
 	@echo "make stop                 idle evaluation, then shut that server down"
 	@echo "make status               pid and URL of the server make start launched"
 	@echo "make uninstall-plugin     remove the OpenCode plugin link"
@@ -53,6 +54,9 @@ install-standalone: python-harness
 
 uninstall-plugin:
 	$(PY) $(ROOT)/scripts/install.py uninstall-plugin
+
+ui:
+	cd $(ROOT)/ui && npm install && npm run build
 
 start stop status:
 	$(PY) $(ROOT)/scripts/appctl.py $@

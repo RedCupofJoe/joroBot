@@ -100,14 +100,20 @@ are withdrawn; the harness does not fall through to a dense rescale.
   `~/.config/opencode/plugins/jorobot` and prints the `openchamber/` folder
   to add under OpenChamber Settings → Extensions. It does not read or write
   `opencode.json`. `make install` / `make install-standalone` is this
-  repository as the harness (`opencode serve` via `make start`). Both modes
-  leave provider login to `opencode auth login` and `/models`. Plugin-mode
-  ledgers live in `<project>/.jorobot/`; the standalone ledger stays in
-  `data/`.
+  repository as the harness. `make start` serves the PatternFly console
+  and runs `opencode serve` beside it. Both modes leave provider login to
+  `opencode auth login` and `/models`. Plugin-mode ledgers live in
+  `<project>/.jorobot/`; the standalone ledger stays in `data/`.
+- **Console**: `ui/` is a PatternFly 6 React app themed to the logo
+  (black, gunmetal, bright yellow). `jorobot/harness/console.py` serves
+  `ui/dist`, `GET /api/ledger`, and proxies `/api/opencode/*` to the
+  OpenCode child. The browser does not receive the OpenCode password.
+  Plugin installs do not replace the host UI.
 - **Process**: `make install` creates `.venv` and installs the `dev` and
-  `ledger` extras. `make start` runs `opencode serve` for this repository
-  (default `127.0.0.1:4747`, override with `JOROBOT_HOST` and
-  `JOROBOT_PORT`) and records the pid in `data/run/server.json`. `make stop`
+  `ledger` extras. `make start` runs `scripts/serve_harness.py` (default
+  `127.0.0.1:4747`, override with `JOROBOT_HOST` and `JOROBOT_PORT`) and
+  records that pid in `data/run/server.json`. OpenCode binds
+  `JOROBOT_OPENCODE_PORT` (default, the console port plus one). `make stop`
   runs `scripts/run_idle_session.py` to completion while that server is
   still up, then sends SIGTERM and waits. The shutdown evaluation always
   runs. `JOROBOT_MODEL` unset or `fake` adds `--dry-run`. The scheduled
