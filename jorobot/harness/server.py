@@ -1,6 +1,8 @@
-"""Start and stop the OpenChamber process for this repository.
+"""Start and stop the self-contained harness for this repository.
 
-``make start`` launches ``opencode serve`` and writes
+``make start`` launches the PatternFly console (``scripts/serve_harness.py``).
+That process serves the UI on ``JOROBOT_PORT`` and starts ``opencode serve``
+on the next port for the coding agent. The pid file is
 ``<JOROBOT_HOME>/run/server.json`` (default ``data/run/server.json``).
 ``make stop`` loads that file and, when the recorded process is still
 the one we started:
@@ -273,13 +275,13 @@ def listeners(port: int) -> list[int]:
 
 
 def serve_command(host: str, port: int) -> list[str]:
-    """OpenChamber server process for this repository.
+    """OpenCode server the harness runs beside the PatternFly console.
 
-    ``opencode serve`` is the v2 API and web UI. ``make start`` runs it with
-    the repository as its working directory, which is where
-    ``.opencode/plugins/jorobot`` loads from, then records the pid.
-    ``make stop`` signals that pid. ``serve`` rejects both ``--standalone``
-    and a positional directory; those belong to other ``opencode`` commands.
+    ``opencode serve`` is the v2 API and web UI. The supervisor starts it
+    with the repository as its working directory, which is where
+    ``.opencode/plugins/jorobot`` loads from. ``serve`` rejects both
+    ``--standalone`` and a positional directory; those belong to other
+    ``opencode`` commands.
     """
 
     binary = shutil.which("opencode")
@@ -297,6 +299,12 @@ def serve_command(host: str, port: int) -> list[str]:
         "--port",
         str(port),
     ]
+
+
+def harness_command() -> list[str]:
+    """PatternFly console. It starts OpenCode and is the process ``make start`` records."""
+
+    return [sys.executable, str(ROOT / "scripts" / "serve_harness.py")]
 
 
 def evaluation_command() -> list[str]:
@@ -415,7 +423,11 @@ def _bind(name: str, default: str) -> str:
 
 
 def start(command: list[str] | None = None, ready_timeout: float = READY_TIMEOUT) -> int:
-    """Launch OpenChamber and wait until it accepts HTTP. Already-up is success."""
+    """Launch the harness and wait until it accepts HTTP. Already-up is success.
+
+    The default command is the PatternFly console. Tests pass a command
+    so they can stand in a single process without OpenCode.
+    """
 
     try:
         host = _bind("JOROBOT_HOST", "127.0.0.1")
@@ -442,7 +454,7 @@ def start(command: list[str] | None = None, ready_timeout: float = READY_TIMEOUT
         return 1
 
     try:
-        argv = list(command) if command is not None else serve_command(host, port)
+        argv = list(command) if command is not None else harness_command()
     except FileNotFoundError as exc:
         print(f"[start] {exc}", flush=True)
         return 1
@@ -495,7 +507,7 @@ def start(command: list[str] | None = None, ready_timeout: float = READY_TIMEOUT
                 record.session_leader = False
                 record.process_started = process_started(adopted[0])
                 save_server(record)
-            print(f"[start] OpenChamber at {record.url}", flush=True)
+            print(f"[start] JoroBot at {record.url}", flush=True)
             print(f"[start] pid {record.pid}, log {_display(log)}", flush=True)
             return 0
         if not pid_alive(proc.pid):

@@ -8,7 +8,7 @@ edit was withdrawn lives in these dictionaries.
 The OpenChamber plugin reads only ``steering``: a line is injected when
 ``active`` is true and ``model`` equals the chat's model id or ``"global"``.
 Renaming those keys requires the same edit in
-``.opencode/plugins/jorobot/index.ts``.
+``openchamber/plugin/index.js``.
 
 Records are plain dicts so the snapshot stays JSON. Do not put numpy arrays
 on them; contrast vectors belong in the LoRA directory as ``direction.npy``.

@@ -1,0 +1,15 @@
+{
+  "name": "jorobot",
+  "version": "0.0.1",
+  "private": true,
+  "description": "JoroBot idle-time learning for OpenCode sessions. Provider login stays in OpenCode.",
+  "openchamber": {
+    "apiVersion": 1,
+    "id": "jorobot",
+    "name": "JoroBot",
+    "icon": "robot",
+    "contributes": {
+      "opencodePlugin": "plugin"
+    }
+  }
+}
