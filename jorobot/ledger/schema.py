@@ -1,4 +1,4 @@
-"""Typed records that make up ``data/state.json``.
+"""Typed records stored in ``ledger.sqlite`` and projected to ``data/state.json``.
 
 The ledger is model-agnostic: it survives a model swap. LoRA files are
 model-local (``jorobot/rewriter/adapter_io.py``). Everything a later session

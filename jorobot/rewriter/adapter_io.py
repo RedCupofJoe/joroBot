@@ -31,7 +31,7 @@ from pathlib import Path
 import numpy as np
 
 from ..config import JoroConfig
-from .delta import svd_compress
+from .factors import consolidate_factors
 
 
 def model_dirname(model: str) -> str:
@@ -166,16 +166,18 @@ def merge_factors(
     """
     merged: dict[str, tuple[np.ndarray, np.ndarray]] = {}
     for name in sorted(set(left) | set(right)):
-        parts: list[np.ndarray] = []
+        pairs = []
         for source in (left, right):
             if name not in source:
                 continue
-            A, B = source[name]
-            A64 = np.asarray(A, dtype=np.float64)
-            B64 = np.asarray(B, dtype=np.float64)
-            parts.append(B64 @ A64)
-        delta = parts[0] if len(parts) == 1 else parts[0] + parts[1]
-        rank, B, A, _explained = svd_compress(delta, tol=tol, rank_max=rank_max)
+            factor_a, factor_b = source[name]
+            pairs.append((factor_a, factor_b))
+        if not pairs:
+            continue
+        rank, factor_b, factor_a, _explained = consolidate_factors(
+            pairs, tol=tol, rank_max=rank_max
+        )
+        A, B = factor_a, factor_b
         if rank == 0:
             continue
         merged[name] = (A.astype(np.float32), B.astype(np.float32))
@@ -189,7 +191,7 @@ def list_adapters(cfg: JoroConfig, model: str) -> list[dict]:
         return []
     out = []
     for directory in sorted(base.iterdir(), reverse=True):
-        if not directory.is_dir() or directory.name in {"serving", "trial"}:
+        if not directory.is_dir() or directory.name in {"serving", "trial", "revisions"}:
             continue
         provenance = directory / "provenance.json"
         if provenance.exists():

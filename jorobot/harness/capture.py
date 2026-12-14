@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import time
-import uuid
 
 from ..config import JoroConfig
 from ..eval.grader import Grade, grade_submission
@@ -21,7 +20,7 @@ from ..ledger.store import new_id, transcript_path
 def open_session(cfg: JoroConfig, model: str, task_ids: list[str]) -> SessionRecord:
     """Open the practice-task session the idle loop is about to grade."""
     rec: SessionRecord = {
-        "session_id": f"sess_{uuid.uuid4().hex[:10]}",
+        "session_id": new_id("sess"),
         "model": model,
         "created_at": _now(),
         "transcript_path": "",
@@ -38,6 +37,7 @@ def record_answer(
     answer_text: str,
     finish_reason: str,
     grade: Grade | None = None,
+    executor=None,
 ) -> tuple[Grade, FailureRecord | None]:
     """Store one answer + its grade; return the failure record when it fails."""
     transcript_path(cfg, session["session_id"]).parent.mkdir(parents=True, exist_ok=True)
@@ -51,7 +51,9 @@ def record_answer(
         fh.write(json.dumps(entry) + "\n")
 
     if grade is None:
-        grade = grade_submission(task, answer_text, finish_reason=finish_reason)
+        grade = grade_submission(
+            task, answer_text, finish_reason=finish_reason, executor=executor
+        )
     if grade.correct == 1:
         return grade, None
     failure: FailureRecord = {

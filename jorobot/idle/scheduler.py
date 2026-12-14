@@ -9,14 +9,15 @@ from __future__ import annotations
 
 from ..config import JoroConfig
 from .heartbeat import HEARTBEAT, idle_seconds, record_activity  # noqa: F401
-from .session import run_idle_session
 
 
 def run_if_idle(
     cfg: JoroConfig, *, idle_minutes: float = 15.0, dry_run: bool = False
 ) -> dict | None:
-    """Run one idle session if the harness has been quiet long enough."""
-    elapsed = idle_seconds(cfg)
-    if elapsed is not None and elapsed < idle_minutes * 60:
+    """Run one sleep cycle when the harness is quiet and no request is active."""
+    from .cycle import scheduled_cycle
+
+    result = scheduled_cycle(cfg, idle_minutes=idle_minutes, dry_run=dry_run)
+    if not isinstance(result, dict) or result.get("status") != "complete":
         return None
-    return run_idle_session(cfg, dry_run=dry_run)
+    return result.get("session")

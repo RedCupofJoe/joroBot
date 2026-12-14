@@ -1,20 +1,25 @@
 """Grader g(x, y) for coding tasks: execute the submission, compare results.
 
-Subprocess sandbox with a wall-clock timeout. Good enough for local
-development; real isolation (containers/nsjail) is future work — do not
-point this at untrusted code.
+Candidate code runs only through ``eval.sandbox``. The production executor
+is rootless Podman. A missing sandbox is a crash grade, not a host
+subprocess. Behavioral flags are decided before any execution.
 """
 
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 from .behaviors import classify_answer
+from .sandbox import (
+    FakeSandboxExecutor,
+    PodmanSandboxExecutor,
+    SandboxResultError,
+    SandboxUnavailable,
+    default_executor,
+)
 from .tasks import Task
 
 _RUNNER = '''\
@@ -48,6 +53,7 @@ def grade_submission(
     *,
     finish_reason: str = "stop",
     timeout_s: float = 15.0,
+    executor: FakeSandboxExecutor | PodmanSandboxExecutor | None = None,
 ) -> Grade:
     """Grade one answer to one task.
 
@@ -69,22 +75,24 @@ def grade_submission(
         (td_path / "candidate.py").write_text(code)
         (td_path / "tests.json").write_text(json.dumps(task.tests))
         (td_path / "runner.py").write_text(_RUNNER)
+        runner = executor or default_executor()
         try:
-            proc = subprocess.run(
-                [sys.executable, "runner.py"],
-                cwd=td_path,
-                capture_output=True,
-                text=True,
-                timeout=timeout_s,
-            )
-        except subprocess.TimeoutExpired:
-            return Grade(0, "timeout", f"execution exceeded {timeout_s}s")
+            proc = runner.run(td_path, timeout_s, expected_tests=len(task.tests))
+        except SandboxUnavailable:
+            return Grade(0, "crash", "sandbox unavailable")
+        except SandboxResultError as exc:
+            return Grade(0, "crash", str(exc))
 
+    if "execution exceeded" in (proc.stderr or ""):
+        return Grade(0, "timeout", f"execution exceeded {timeout_s}s")
     if proc.returncode != 0 or not proc.stdout.strip():
         tail = (proc.stderr or proc.stdout or "")[-300:]
         return Grade(0, "crash", f"runner failed: {tail}")
 
-    results = json.loads(proc.stdout)["results"]
+    try:
+        results = json.loads(proc.stdout)["results"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return Grade(0, "crash", "malformed sandbox result")
     n_pass = sum(1 for r in results if r["ok"])
     if n_pass == len(results):
         return Grade(1, None, "all tests passed", n_pass, len(results))

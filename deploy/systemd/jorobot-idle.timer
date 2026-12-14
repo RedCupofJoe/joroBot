@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the JoroBot sleep cycle when the user session is idle
+
+[Timer]
+OnUnitInactiveSec=15min
+AccuracySec=1min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

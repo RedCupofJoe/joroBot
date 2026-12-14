@@ -22,24 +22,30 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from jorobot.harness.console import build_server, password_path, write_password  # noqa: E402
+from jorobot.harness.security import OPENCODE_BIND, resolve_console_bind  # noqa: E402
 from jorobot.harness.server import serve_command  # noqa: E402
 
 
 def ensure_ui() -> None:
-    """Build the PatternFly app when Node is available and ``ui/dist`` is missing."""
+    """Tell the operator to build the console. Startup does not download packages."""
 
     index = ROOT / "ui" / "dist" / "index.html"
-    if index.is_file() or shutil.which("npm") is None:
+    if index.is_file():
         return
-    ui = ROOT / "ui"
-    if not (ui / "package.json").is_file():
-        return
-    subprocess.run(["npm", "install"], cwd=ui, check=False)
-    subprocess.run(["npm", "run", "build"], cwd=ui, check=False)
+    print(
+        "[harness] ui/dist is missing. Run `make ui` to build the console. "
+        "Serving the offline fallback.",
+        flush=True,
+    )
 
 
 def main() -> int:
-    host = os.environ.get("JOROBOT_HOST", "127.0.0.1").strip() or "127.0.0.1"
+    try:
+        decision = resolve_console_bind(os.environ.get("JOROBOT_HOST", "127.0.0.1"))
+    except ValueError as exc:
+        print(f"[harness] {exc}", flush=True)
+        return 1
+    host = decision.host
     port = int(os.environ.get("JOROBOT_PORT", "4747"))
     opencode_port = int(os.environ.get("JOROBOT_OPENCODE_PORT", str(port + 1)))
     password = os.environ.get("OPENCODE_PASSWORD", "").strip() or secrets.token_urlsafe(24)
@@ -54,12 +60,13 @@ def main() -> int:
     child: subprocess.Popen[bytes] | None = None
     if shutil.which("opencode"):
         try:
-            command = serve_command(host, opencode_port)
+            command = serve_command(OPENCODE_BIND, opencode_port)
         except FileNotFoundError:
             command = []
         if command:
+            scheme = "https" if decision.remote else "http"
             insert_at = command.index("serve") + 1
-            command[insert_at:insert_at] = ["--cors", f"http://{host}:{port}"]
+            command[insert_at:insert_at] = ["--cors", f"{scheme}://{host}:{port}"]
             child = subprocess.Popen(
                 command,
                 cwd=ROOT,
@@ -71,7 +78,7 @@ def main() -> int:
     server = build_server(
         host,
         port,
-        opencode_url=f"http://{host}:{opencode_port}",
+        opencode_url=f"http://{OPENCODE_BIND}:{opencode_port}",
         password=password,
     )
 

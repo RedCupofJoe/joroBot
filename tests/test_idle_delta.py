@@ -74,7 +74,16 @@ class ScriptedBackend(ModelEndpoint):
 
 def _run(tmp_path, backend, *, rank_max=16):
     tasks = load_bank()[:2]
-    cfg = JoroConfig(home=tmp_path, model="scripted-model", lora_rank_max=rank_max, svd_tolerance=1e-6)
+    cfg = JoroConfig(
+        home=tmp_path,
+        model="scripted-model",
+        lora_rank_max=rank_max,
+        svd_tolerance=1e-6,
+        allow_memory=True,
+        allow_model_modification=True,
+        allow_promotion=True,
+        evaluation_mode="experimental",
+    )
     direction = ContrastDirection(
         layer=0,
         vector=np.ones(4) / 2,
@@ -128,6 +137,34 @@ def test_over_rank_merge_is_withdrawn_with_evidence(tmp_path):
     assert edit["status"] == "withdrawn"
     assert "not stored" in edit["reason"]
     assert list_adapters(_cfg, _cfg.model) == []
+
+
+def test_unauthorized_edit_is_not_stored(tmp_path):
+    backend = ScriptedBackend(helpful=True)
+    tasks = load_bank()[:2]
+    cfg = JoroConfig(home=tmp_path, model="scripted-model", lora_rank_max=16, svd_tolerance=1e-6)
+    direction = ContrastDirection(
+        layer=0,
+        vector=np.ones(4) / 2,
+        separation=1.0,
+        label_fail="failing",
+        label_ok="passing",
+    )
+    ctx = {
+        "cfg": cfg,
+        "endpoint": backend,
+        "problems": tasks,
+        "baseline": {task.task_id: 0 for task in tasks},
+        "failure_counts": {},
+        "diagnosis_id": "diag_test",
+        "direction": direction,
+        "session": {"session_id": "sess_test"},
+        "diagnosis_summary": "test",
+    }
+    state = node_commit(node_test(node_propose(empty_state(), ctx), ctx), ctx)
+    assert state["edits"][0]["status"] == "withdrawn"
+    assert "not authorized" in state["edits"][0]["reason"]
+    assert list_adapters(cfg, cfg.model) == []
 
 
 def test_dry_run_still_accepts_steering_and_defers_weights(tmp_path):

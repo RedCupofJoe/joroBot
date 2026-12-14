@@ -130,6 +130,8 @@ def test_ledger_home_follows_the_install_mode():
 import { ledgerHome, idleCharter } from %s
 const pluginHome = ledgerHome("/work/app", { mode: "plugin", root: "/opt/jorobot" })
 const harnessHome = ledgerHome("/work/app", { mode: "standalone", root: "/opt/jorobot" })
+const harnessRoot = ledgerHome("/opt/jorobot", { mode: "standalone", root: "/opt/jorobot" })
+const override = ledgerHome("/work/app", { mode: "plugin", root: "/opt/jorobot" }, { JOROBOT_HOME: "/tmp/explicit" })
 const bare = ledgerHome("/work/app", null)
 const charter = idleCharter(
   { python: "/venv/bin/python", root: "/opt/jorobot" },
@@ -137,7 +139,9 @@ const charter = idleCharter(
 )
 const failures = []
 if (pluginHome !== "/work/app/.jorobot") failures.push("plugin " + pluginHome)
-if (harnessHome !== "/opt/jorobot/data") failures.push("standalone " + harnessHome)
+if (harnessHome !== "/work/app/.jorobot") failures.push("standalone " + harnessHome)
+if (harnessRoot !== "/opt/jorobot/data") failures.push("standalone root " + harnessRoot)
+if (override !== "/tmp/explicit") failures.push("override " + override)
 if (bare !== "/work/app/data") failures.push("bare " + bare)
 if (!charter.includes("/venv/bin/python /opt/jorobot/scripts/run_idle_session.py")) {
   failures.push("charter command")

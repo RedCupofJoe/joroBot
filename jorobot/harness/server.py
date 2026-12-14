@@ -316,6 +316,8 @@ def evaluation_command() -> list[str]:
     backend, so a configured local or API model is the one that is judged.
     """
 
+    if os.environ.get("JOROBOT_SHUTDOWN_LEARNING", "1").strip() == "0":
+        return []
     model = os.environ.get("JOROBOT_MODEL", "").strip() or "fake"
     command = [sys.executable, str(ROOT / "scripts" / "run_idle_session.py")]
     if model == "fake":
@@ -326,6 +328,9 @@ def evaluation_command() -> list[str]:
 def run_evaluation() -> int:
     model = os.environ.get("JOROBOT_MODEL", "").strip() or "fake"
     command = evaluation_command()
+    if not command:
+        print("[stop] shutdown learning is disabled", flush=True)
+        return 0
     print(f"[stop] evaluating model {model} before shutdown", flush=True)
     print("[stop] " + " ".join(command), flush=True)
     env = os.environ.copy()
@@ -430,7 +435,9 @@ def start(command: list[str] | None = None, ready_timeout: float = READY_TIMEOUT
     """
 
     try:
-        host = _bind("JOROBOT_HOST", "127.0.0.1")
+        from .security import resolve_console_bind
+
+        host = resolve_console_bind(_bind("JOROBOT_HOST", "127.0.0.1")).host
         port = int(_bind("JOROBOT_PORT", "4747"))
     except ValueError as exc:
         print(f"[start] {exc}", flush=True)

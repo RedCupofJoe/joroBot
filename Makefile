@@ -56,7 +56,7 @@ uninstall-plugin:
 	$(PY) $(ROOT)/scripts/install.py uninstall-plugin
 
 ui:
-	cd $(ROOT)/ui && npm install && npm run build
+	cd $(ROOT)/ui && if [ -f package-lock.json ]; then npm ci; else npm install; fi && npm run build
 
 start stop status:
 	$(PY) $(ROOT)/scripts/appctl.py $@

@@ -9,26 +9,31 @@ Full design: `docs/ARCHITECTURE.md`.
 
 ## Non-negotiables
 
-1. **Withdraw by default.** No edit or steering line becomes active without a
-   significant paired test (same problems, same seeds, with vs. without;
-   delta > `significance_threshold_se` × SE). The paper's model accepted only
-   3 of 8 session edits — treat every acceptance as exceptional.
+1. **Withdraw by default.** Production promotion is `eval/promotion.py`.
+   Discovery or the five-task smoke fixture cannot promote. Regression and
+   safety failures quarantine. Weight edits need human approval unless
+   `Policy.automatic_persistent` is set and the change stays inside its
+   bounds. The paper's two-standard-error rule remains `judge.decide` and
+   is only the experimental smoke-test mode. A candidate cannot change
+   these thresholds.
 2. **Seeds are sacred.** Paired tests require identical seeds on both sides.
    Any generation path that cannot take a seed cannot participate in testing.
 3. **Evidence travels with decisions.** Every accepted/withdrawn record keeps
    its paired-test numbers and reason in the ledger. Never commit without one.
 4. **No whole-tensor rescales, no embed/norm/lm_head edits** (paper Sec. 2.3).
-   Rank of stored deltas must be verified by `svd_compress` before writing.
+   A rank-1 edit is stored as factors `B = -alpha u` and `A = u^T W`.
+   Merged adapters are compressed with a reduced QR and a small SVD.
+   `svd_compress` still rejects a result above `lora_rank_max`.
 
 ## Map
 
 ```
 jorobot/
-  ledger/      LangGraph state machine + JSONL audit log (model-agnostic; survives model swaps)
+  ledger/      SQLite ledger, six memory classes, JSON projection for the plugin
   endpoint/    hybrid backends: api (serving) · local (transformers+PEFT) · fake (offline)
-  eval/        grader g(x,y) · cut/repetition classifiers · paired test (paper Eq. 3) · task bank
+  eval/        banks · paired assessment · promotion policy · grader · smoke fixture
   rewriter/    contrast vectors · rank-1 Δ + SVD compression · PEFT LoRA store
-  idle/        ingest → diagnose → propose → test → commit · judge · scheduler
+  idle/        ingest → diagnose → select intervention → test → commit · judge · scheduler
   harness/     capture + OpenChamber harvest + process control (opencode.py, server.py, console.py)
 openchamber/plugin/index.js         OpenCode/OpenChamber plugin (linked from .opencode/plugins/jorobot)
 ui/                                  PatternFly console for the self-contained harness
@@ -46,7 +51,7 @@ make install-standalone                         # force the self-contained harne
 make ui                                           # build the PatternFly console
 make start                                        # PatternFly console; OpenCode on the next port
 make stop                                         # idle evaluation, then shut it down
-.venv/bin/python -m pytest tests/ -q              # tests (51, must stay green)
+.venv/bin/python -m pytest tests/ -q              # tests (111, must stay green)
 .venv/bin/python scripts/run_idle_session.py --dry-run   # offline end-to-end demo
 .venv/bin/python scripts/show_ledger.py           # what the harness learned
 ```
@@ -79,6 +84,15 @@ make stop                                         # idle evaluation, then shut i
 - `make stop` runs `scripts/run_idle_session.py` to completion before it
   signals the OpenChamber process. Shutdown always evaluates and leaves the
   existing ledger in place. The 15-minute idle gate stays on the scheduled task.
+- Dry-run and `model=fake` write `home/simulation/` with model id
+  `simulation:fake`. They do not activate steering for a real model.
+  `JOROBOT_ALLOW_TRANSCRIPTS`, `JOROBOT_ALLOW_MEMORY`, `JOROBOT_ALLOW_API_EVAL`,
+  `JOROBOT_ALLOW_MODEL_MODIFICATION`, `JOROBOT_ALLOW_PROMOTION`,
+  `JOROBOT_ALLOW_SYNTHETIC`, and `JOROBOT_ALLOW_BACKGROUND` default off.
+  Model output cannot turn them on.
+- The grader does not run candidate code on the host. Production uses
+  Podman (`JOROBOT_SANDBOX=podman`, image `JOROBOT_SANDBOX_IMAGE`, default
+  `jorobot-sandbox:local`, never pulled). Tests set `JOROBOT_SANDBOX=fake`.
 
 ## OpenChamber integration
 

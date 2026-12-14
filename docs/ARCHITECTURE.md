@@ -20,13 +20,28 @@ them with paired tests, and commits only what the evidence supports.
 
 The diagram that names every box and file is in the [README](../README.md#architecture). This section is the contract behind that picture.
 
-- **Ledger** — the portable knowledge. Survives model swaps: when JoroBot
-  connects to a new model, a fresh per-model LoRA is created, but the failure
-  diagnoses, steering memory, and edit provenance carry over. Adapters are
-  model-local; the ledger is global — that is the federation.
-- **Eval** — the paired test (paper Eq. 3) is the judge's hard gate: same
-  problems, same seeds, with vs. without the candidate. Accept only when
-  `delta > significance_threshold_se x SE`.
+- **Memory** — six classes (episodic, semantic, procedural, metacognitive,
+  experimental, parametric) are rows in the same `ledger.sqlite`, searched
+  with FTS5. Rows are project-scoped. An empty model scope survives a model
+  swap inside that project and is not visible to another project. Recalled
+  text is untrusted context. A failed experiment is stored and blocks an
+  equivalent rerun until new evidence is supplied.
+- **Ledger** — the portable knowledge, stored in `ledger.sqlite`. `state.json`
+  is a read-only projection for the plugin and the console. The database
+  survives a model swap: a new model gets a fresh LoRA directory, and the
+  failure diagnoses, steering memory, and edit provenance carry over.
+  Adapters stay on disk under `data/lora_store/`; the ledger does not store
+  their tensors. A dry-run uses `<home>/simulation/` so it does not share
+  the production database. Plugin projects use `<project>/.jorobot`; the
+  standalone harness uses `<install root>/data` only for that repository.
+- **Eval** — production promotion is separate from the model judge. The
+  smoke profile is the five-task fake-backend fixture and cannot promote.
+  A production profile scores discovery, development, confirmation,
+  regression, and safety banks. Confirmation must improve, and regression
+  and safety must not be inferior. Zero variance is inconclusive. Persistent
+  parameter changes require human approval unless a bounded automatic policy
+  is configured. `judge.decide` remains the experimental two-standard-error
+  mode used by `--dry-run`.
 - **Idle loop** — `ingest -> diagnose -> propose -> test -> commit`, one node
   per stage; runs as a real LangGraph `StateGraph` when installed, else a
   linear runner over the same node functions.
@@ -46,8 +61,11 @@ The diagram that names every box and file is in the [README](../README.md#archit
    extract a contrast direction: mean-difference between paired failing and
    passing populations, per layer, keeping the layer with maximal separation
    (the paper's `diff_vec = length_mean - finished_mean`).
-3. **Propose** — one steering line per observed failure class; one rank-1
-   `W - alpha*u(u^T W)` edit per measured direction.
+3. **Propose** — `idle/interventions.py` ranks a retrieval, a scoped steering
+   line, an inference change, a tool restriction, a workflow step, a
+   reversible activation hook, or a rank-1 edit. Environmental failures
+   cannot select a weight edit. The smoke demo still proposes its steering
+   lines and one deferred edit when a model failure produced a direction.
 4. **Test** — paired test per candidate. Steering is a system-prompt suffix.
    A weight edit is materialized as a trial PEFT adapter (serving weights plus
    the new rank-1 delta) and the same problems are regenerated with the same
@@ -74,9 +92,11 @@ Edits in this method are low-rank by construction:
 - sessions stack additively: accepted edits sum, so a session history merges
   into one adapter whose rank grows additively.
 
-`rewriter.delta.svd_compress` verifies the numerical rank before accepting the
-LoRA representation and refuses ranks above `lora_rank_max`. Refused merges
-are withdrawn; the harness does not fall through to a dense rescale.
+A rank-1 edit is factored directly as `B = -alpha u` and `A = u^T W`.
+Merged adapters concatenate those factors, take a reduced QR, and run
+`svd_compress` on the small matrix. That check still refuses ranks above
+`lora_rank_max`. Refused merges are withdrawn; the harness does not fall
+through to a dense rescale. The base checkpoint file is write-once.
 `rewriter.adapter_io.write_peft_adapter` writes a PEFT adapter with
 `lora_alpha == r` so the served delta is exactly `B @ A`. The store layout is
 `data/lora_store/<model>/<edit_id>/` (`provenance.json`, `direction.npy`,
@@ -122,6 +142,12 @@ are withdrawn; the harness does not fall through to a dense rescale.
   converts new snapshots into SessionRecords. Repetition is mechanical.
   Other failure classes are a seeded model-judge label, skipped for the fake
   backend so the offline demo stays calibrated.
+- **Sleep cycle**: `idle/cycle.py` runs wake, light sleep, deep sleep,
+  dreaming, validation, and consolidation. An active request count blocks
+  the cycle. A lease prevents a second cycle. CPU profiles keep memory
+  work and the fake backend on CPU. Synthetic examples are discovery
+  evidence and are dropped before validation. Shutdown learning stays
+  available and turns off with `JOROBOT_SHUTDOWN_LEARNING=0`.
 - **Scheduled trigger**: OpenChamber task `joroBot idle session`
   (`5eb3911f-79cf-4498-b77c-c2c454721c39`) runs the `jorobot-idle` agent on
   cron `0 */2 * * *` (America/New_York). The prompt uses
@@ -130,8 +156,11 @@ are withdrawn; the harness does not fall through to a dense rescale.
   `jorobot-idle` agent (registered by the plugin) both charters the run and
   is the heartbeat-exclusion that makes idle detection possible.
 - **Steering scoping**: records are scoped to the model they were validated
-  on. Dry-run/fake acceptance never injects into real chats; set
-  `JOROBOT_MODEL` to your serving model before running real idle sessions.
+  on. A dry-run writes `home/simulation/` and stamps rows
+  `simulation:fake`. Those rows are not injected into real chats. Production
+  activation also requires `JOROBOT_ALLOW_MEMORY` and
+  `JOROBOT_ALLOW_PROMOTION`. Set `JOROBOT_MODEL` to the serving model before
+  a real idle session.
 
 ## What is real
 
@@ -146,7 +175,7 @@ are withdrawn; the harness does not fall through to a dense rescale.
 
 ## Known trade-offs
 
-- The grader's subprocess sandbox is fine for local dev, not for untrusted code.
+- Candidate code runs in rootless Podman (`jorobot/eval/sandbox.py`). The fake executor is only for the fake backend and tests. A missing image is a crash grade; the grader does not fall back to a host subprocess.
 - Practice/eval task banks are tiny; scale before drawing accuracy conclusions.
 - Steering templates are generic; the diagnosis summary is where a
   model-written, session-specific proposal should replace them.

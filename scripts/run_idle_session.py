@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from jorobot.config import JoroConfig  # noqa: E402
 from jorobot.idle.session import run_idle_session  # noqa: E402
+from jorobot.ledger.permissions import LearningDenied  # noqa: E402
 
 
 def main() -> int:
@@ -44,7 +45,11 @@ def main() -> int:
     if args.if_idle is not None:
         from jorobot.idle.scheduler import run_if_idle
 
-        summary = run_if_idle(cfg, idle_minutes=args.if_idle, dry_run=args.dry_run)
+        try:
+            summary = run_if_idle(cfg, idle_minutes=args.if_idle, dry_run=args.dry_run)
+        except LearningDenied as exc:
+            print(f"[idle] {exc}")
+            return 2
         if summary is None:
             print(f"[idle-gate] active within the last {args.if_idle:g}m — skipping")
             return 0

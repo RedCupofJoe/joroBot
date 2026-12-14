@@ -26,6 +26,7 @@ import os
 import shutil
 import sys
 import time
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 
@@ -161,6 +162,8 @@ def write_record(mode: str, root: Path = ROOT, home: Path | None = None) -> Path
     path = install_record_path(home)
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
+        "schema_version": 1,
+        "installation_id": uuid.uuid4().hex,
         "mode": mode,
         "root": str(root.resolve()),
         "python": str(binary.resolve()),

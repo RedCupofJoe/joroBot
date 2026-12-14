@@ -41,7 +41,7 @@ class _Boom(ModelEndpoint):
 
 
 def test_harvest_records_model_judgment_once(tmp_path):
-    cfg = JoroConfig(home=tmp_path, model="demo")
+    cfg = JoroConfig(home=tmp_path, model="demo", allow_transcripts=True, allow_api_eval=True)
     cfg.ensure_dirs()
     snap = cfg.transcripts / "sess1.json"
     snap.write_text(
@@ -69,7 +69,12 @@ def test_harvest_records_model_judgment_once(tmp_path):
 
 
 def test_harvest_leaves_other_models_for_their_own_session(tmp_path):
-    cfg = JoroConfig(home=tmp_path, model="alpha")
+    cfg = JoroConfig(
+        home=tmp_path,
+        model="alpha",
+        allow_transcripts=True,
+        allow_api_eval=True,
+    )
     cfg.ensure_dirs()
     (cfg.transcripts / "sess3.json").write_text(
         json.dumps(

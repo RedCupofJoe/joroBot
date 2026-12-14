@@ -25,7 +25,8 @@ from pathlib import Path
 import numpy as np
 
 from ..rewriter.adapter_io import load_factors_from, merge_factors, write_peft_adapter
-from ..rewriter.delta import assert_editable_module, rank1_delta, svd_compress
+from ..rewriter.delta import assert_editable_module
+from ..rewriter.factors import rank1_factors
 from .base import GenerationResult, ModelEndpoint
 
 _PREFER = ("down_proj", "c_proj", "dense_4h_to_h")
@@ -276,11 +277,11 @@ class LocalBackend(ModelEndpoint):
             raise ValueError(
                 f"direction length {vector.shape[0]} != out_features {weight.shape[0]} of {module_name}"
             )
-        delta = rank1_delta(weight, vector, float(alpha))
-        rank, B, A, explained = svd_compress(delta, tol=tolerance, rank_max=rank_cap)
-        if rank == 0:
+        factor_a, factor_b = rank1_factors(weight, vector, float(alpha))
+        if factor_b.shape[1] == 0 or not np.any(factor_b):
             raise ValueError("rank-1 delta is numerically zero")
-        factors = {module_name: (A.astype(np.float32), B.astype(np.float32))}
+        factors = {module_name: (factor_a.astype(np.float32), factor_b.astype(np.float32))}
+        rank, explained = 1, 1.0
         combined = merge_factors(
             self._serving_factors,
             factors,

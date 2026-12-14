@@ -14,7 +14,8 @@ Two functions, two jobs:
 
 A candidate with fewer than 2 problems, a non-positive delta, or a delta
 inside ``threshold_se`` standard errors is withdrawn. Zero variance and a
-positive delta is accepted: every problem moved the same way.
+positive delta is accepted here. That rule is the experimental smoke-test
+mode. Production promotion does not treat zero variance as acceptance.
 """
 
 from __future__ import annotations

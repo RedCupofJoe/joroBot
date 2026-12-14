@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   Button,
   Card,
@@ -22,10 +22,11 @@ import {
   TextArea,
   Title,
 } from "@patternfly/react-core"
-import { createSession, getLedger, getRuntime, listSessions, loadMessages, sendPrompt } from "./api"
+import { createSession, getLedger, getRuntime, listSessions, loadMessages, markPrivate, sendPrompt } from "./api"
+import { AdapterPage, ExperimentPage, HistoryPage, MemoryPage, OverviewPage, ResourcesPage } from "./pages"
 import type { ChatMessage, LedgerView, RuntimeView } from "./types"
 
-type View = "overview" | "ledger" | "workspace"
+type View = "overview" | "ledger" | "workspace" | "memory" | "experiments" | "adapters" | "history" | "resources"
 
 const emptyLedger: LedgerView = {
   sessions: 0,
@@ -104,6 +105,21 @@ export function App() {
                 <NavItem itemId="workspace" isActive={view === "workspace"} preventDefault onClick={() => setView("workspace")}>
                   Workspace
                 </NavItem>
+                <NavItem itemId="memory" isActive={view === "memory"} preventDefault onClick={() => setView("memory")}>
+                  Memory
+                </NavItem>
+                <NavItem itemId="experiments" isActive={view === "experiments"} preventDefault onClick={() => setView("experiments")}>
+                  Experiments
+                </NavItem>
+                <NavItem itemId="adapters" isActive={view === "adapters"} preventDefault onClick={() => setView("adapters")}>
+                  Adapters
+                </NavItem>
+                <NavItem itemId="history" isActive={view === "history"} preventDefault onClick={() => setView("history")}>
+                  History
+                </NavItem>
+                <NavItem itemId="resources" isActive={view === "resources"} preventDefault onClick={() => setView("resources")}>
+                  Resources
+                </NavItem>
               </NavList>
             </Nav>
           </PageSidebarBody>
@@ -111,17 +127,30 @@ export function App() {
       }
     >
       <PageSection>
-        {error ? <p>{error}</p> : null}
-        {view === "overview" ? <Overview ledger={ledger} runtime={runtime} /> : null}
+        {error ? <p role="alert">{error}</p> : null}
+        {view === "overview" ? (
+          <>
+            <Overview ledger={ledger} runtime={runtime} />
+            <OverviewPage />
+          </>
+        ) : null}
         {view === "ledger" ? <Ledger ledger={ledger} /> : null}
         {view === "workspace" ? <Workspace runtime={runtime} /> : null}
+        {view === "memory" ? <MemoryPage /> : null}
+        {view === "experiments" ? <ExperimentPage /> : null}
+        {view === "adapters" ? <AdapterPage /> : null}
+        {view === "history" ? <HistoryPage /> : null}
+        {view === "resources" ? <ResourcesPage /> : null}
       </PageSection>
     </Page>
   )
 }
 
 function Overview({ ledger, runtime }: { ledger: LedgerView; runtime: RuntimeView }) {
-  const active = ledger.steering.filter((row) => row.active).length
+  const active = ledger.steering.filter((row) => row.active && !row.simulated).length
+  const simulated =
+    ledger.steering.filter((row) => row.simulated).length +
+    ledger.edits.filter((row) => row.simulated).length
   return (
     <div style={{ display: "grid", gap: "1rem" }}>
       <section className="jorobot-hero">
@@ -140,6 +169,7 @@ function Overview({ ledger, runtime }: { ledger: LedgerView; runtime: RuntimeVie
       </section>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(12rem, 1fr))", gap: "1rem" }}>
         <Stat title="Active steering" value={String(active)} />
+        <Stat title="Simulated" value={String(simulated)} />
         <Stat title="Sessions" value={String(ledger.sessions)} />
         <Stat title="Failures" value={String(ledger.failures)} />
         <Stat title="Edits" value={String(ledger.edits.length)} />
@@ -177,7 +207,9 @@ function Ledger({ ledger }: { ledger: LedgerView }) {
           ) : (
             ledger.steering.map((row) => (
               <p key={row.id}>
-                <Label color={row.active ? "green" : "grey"}>{row.active ? "active" : "withdrawn"}</Label>{" "}
+                <Label color={row.simulated ? "orange" : row.active ? "green" : "grey"}>
+                  {row.simulated ? "simulated" : row.active ? "active" : "withdrawn"}
+                </Label>{" "}
                 <Label color="yellow">{row.model}</Label> {row.text}
               </p>
             ))
@@ -194,7 +226,10 @@ function Ledger({ ledger }: { ledger: LedgerView }) {
           ) : (
             ledger.edits.map((row) => (
               <p key={row.id}>
-                <Label color="yellow">{row.status}</Label> {row.target || row.id}
+                <Label color={row.simulated ? "orange" : "yellow"}>
+                  {row.simulated ? "simulated" : row.status}
+                </Label>{" "}
+                {row.target || row.id}
                 {row.reason ? ` — ${row.reason}` : ""}
               </p>
             ))
@@ -211,11 +246,31 @@ function Workspace({ runtime }: { runtime: RuntimeView }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState("")
   const [note, setNote] = useState("")
+  const [loading, setLoading] = useState(false)
+  const [isPrivate, setIsPrivate] = useState(false)
+  const viewToken = useRef(0)
+  const sendControl = useRef<AbortController | null>(null)
+
+  async function showSession(id: string) {
+    const token = viewToken.current + 1
+    viewToken.current = token
+    setSessionId(id)
+    setMessages([])
+    setLoading(true)
+    try {
+      const rows = await loadMessages(id)
+      if (viewToken.current === token) setMessages(rows)
+    } catch (exc) {
+      if (viewToken.current === token) setNote(exc instanceof Error ? exc.message : String(exc))
+    } finally {
+      if (viewToken.current === token) setLoading(false)
+    }
+  }
 
   async function refresh(id = sessionId) {
     const rows = await listSessions()
     setSessions(rows)
-    if (id) setMessages(await loadMessages(id))
+    if (id) await showSession(id)
   }
 
   useEffect(() => {
@@ -263,8 +318,7 @@ function Workspace({ runtime }: { runtime: RuntimeView }) {
             key={session.id}
             variant={session.id === sessionId ? "primary" : "tertiary"}
             onClick={() => {
-              setSessionId(session.id)
-              loadMessages(session.id).then(setMessages).catch((exc: Error) => setNote(exc.message))
+              showSession(session.id).catch((exc: Error) => setNote(exc.message))
             }}
           >
             {session.title || session.id}
@@ -275,9 +329,10 @@ function Workspace({ runtime }: { runtime: RuntimeView }) {
         <CardTitle>Session</CardTitle>
         <CardBody>
           <div className="jorobot-thread">
-            {messages.length === 0 ? <p>No messages in this session yet.</p> : null}
+            {loading ? <p>Loading messages…</p> : null}
+            {!loading && messages.length === 0 ? <p>No messages in this session yet.</p> : null}
             {messages.map((message, index) => (
-              <div key={`${message.role}-${index}`} className={`jorobot-bubble ${message.role === "user" ? "user" : "assistant"}`}>
+              <div key={message.id || `${message.role}-${index}`} className={`jorobot-bubble ${message.role === "user" ? "user" : "assistant"}`}>
                 <div className="jorobot-role">{message.role}</div>
                 <div>{message.text}</div>
               </div>
@@ -290,22 +345,49 @@ function Workspace({ runtime }: { runtime: RuntimeView }) {
             placeholder="Ask the coding agent"
             rows={4}
           />
-          <div style={{ marginTop: "0.75rem" }}>
+          <div style={{ marginTop: "0.75rem", display: "flex", gap: "0.5rem", alignItems: "center" }}>
             <Button
               variant="primary"
-              isDisabled={!sessionId || !draft.trim()}
+              isDisabled={!sessionId || !draft.trim() || loading}
               onClick={() => {
                 const text = draft.trim()
-                setDraft("")
-                setMessages((current) => [...current, { role: "user", text }])
-                sendPrompt(sessionId, text)
-                  .then(() => loadMessages(sessionId))
-                  .then(setMessages)
-                  .catch((exc: Error) => setNote(exc.message))
+                const token = viewToken.current
+                const controller = new AbortController()
+                sendControl.current = controller
+                setLoading(true)
+                if (isPrivate) {
+                  markPrivate(sessionId).catch((exc: Error) => setNote(exc.message))
+                }
+                sendPrompt(sessionId, text, controller.signal)
+                  .then(() => loadMessages(sessionId, controller.signal))
+                  .then((rows) => {
+                    if (viewToken.current === token) {
+                      setMessages(rows)
+                      setDraft("")
+                    }
+                  })
+                  .catch((exc: Error) => {
+                    if (exc.name === "AbortError") setNote("Send cancelled. The draft is still here.")
+                    else setNote(exc.message)
+                  })
+                  .finally(() => {
+                    if (viewToken.current === token) setLoading(false)
+                  })
               }}
             >
               Send
             </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                sendControl.current?.abort()
+              }}
+            >
+              Cancel send
+            </Button>
+            <label>
+              <input type="checkbox" checked={isPrivate} onChange={(event) => setIsPrivate(event.target.checked)} /> Private session
+            </label>
           </div>
           {note ? <p>{note}</p> : null}
         </CardBody>

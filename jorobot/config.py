@@ -13,6 +13,16 @@ not call ``os.environ`` themselves for these names.
 ``JOROBOT_TRUST_REMOTE_CODE``  ``1`` to pass ``trust_remote_code`` into transformers
 ``JOROBOT_GRADE_CHATS``    ``0`` skips the live-chat model judge
 ``JOROBOT_CHAT_JUDGE_LIMIT``  cap on judged assistant turns per harvest
+``JOROBOT_ALLOW_TRANSCRIPTS``  ``1`` allows transcript capture and harvest
+``JOROBOT_ALLOW_MEMORY``   ``1`` allows active steering to be stored
+``JOROBOT_ALLOW_API_EVAL`` ``1`` allows an external API to grade or judge
+``JOROBOT_ALLOW_MODEL_MODIFICATION``  ``1`` allows a weight-edit trial
+``JOROBOT_ALLOW_PROMOTION``  ``1`` allows an accepted edit to be activated
+``JOROBOT_ALLOW_SYNTHETIC``  ``1`` allows synthetic practice generation
+``JOROBOT_ALLOW_BACKGROUND`` ``1`` allows a scheduled idle session
+
+Those ``JOROBOT_ALLOW_*`` flags default to off. A fake model or ``--dry-run``
+still writes the simulation ledger. It does not turn the flags on.
 
 ``seed`` is not an environment variable. Paired tests use this one value on
 both sides. Changing it between the baseline call and the candidate call
@@ -28,6 +38,10 @@ from pathlib import Path
 
 def _env(name: str, default: str | None = None) -> str | None:
     return os.environ.get(name, default)
+
+
+def _flag(name: str) -> bool:
+    return (_env(name, "") or "").strip().lower() in {"1", "true", "yes"}
 
 
 @dataclass
@@ -79,6 +93,10 @@ class JoroConfig:
     # Accept an edit only when paired delta exceeds this many standard errors
     # (paper Eq. 3; the paper accepted 2 of 8 session edits).
     significance_threshold_se: float = 2.0
+    # ``experimental`` keeps the paper's two-standard-error rule for the
+    # smoke demo. ``confirmation`` is the production promotion policy.
+    evaluation_mode: str = "confirmation"
+    memory_quota_bytes: int = 1_048_576
 
     # --- LoRA store ---------------------------------------------------------
     lora_rank_max: int = 16          # refuse to store edits needing more rank
@@ -93,6 +111,18 @@ class JoroConfig:
     chat_judge_limit: int = field(
         default_factory=lambda: int(_env("JOROBOT_CHAT_JUDGE_LIMIT", "8") or "8")
     )
+
+    # --- learning authorization (off until set; independent of model text) ---
+    simulation: bool = False
+    allow_transcripts: bool = field(default_factory=lambda: _flag("JOROBOT_ALLOW_TRANSCRIPTS"))
+    allow_memory: bool = field(default_factory=lambda: _flag("JOROBOT_ALLOW_MEMORY"))
+    allow_api_eval: bool = field(default_factory=lambda: _flag("JOROBOT_ALLOW_API_EVAL"))
+    allow_model_modification: bool = field(
+        default_factory=lambda: _flag("JOROBOT_ALLOW_MODEL_MODIFICATION")
+    )
+    allow_promotion: bool = field(default_factory=lambda: _flag("JOROBOT_ALLOW_PROMOTION"))
+    allow_synthetic: bool = field(default_factory=lambda: _flag("JOROBOT_ALLOW_SYNTHETIC"))
+    allow_background: bool = field(default_factory=lambda: _flag("JOROBOT_ALLOW_BACKGROUND"))
 
     @property
     def ledger_snapshot(self) -> Path:

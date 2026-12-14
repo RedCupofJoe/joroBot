@@ -23,11 +23,14 @@ The returned dict is what the script prints. Keys:
 from __future__ import annotations
 
 import time
+from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 from ..config import JoroConfig
 from ..endpoint import get_endpoint
 from ..eval.tasks import load_bank
+from ..ledger.permissions import LearningDenied, is_simulation
 from ..ledger.state import run_pipeline
 from ..ledger.store import load_state, save_state
 from .heartbeat import record_activity
@@ -50,8 +53,12 @@ def run_idle_session(cfg: JoroConfig, *, dry_run: bool = False) -> dict[str, Any
     set, and does not create a LoRA directory. A real weight session uses
     ``JOROBOT_MODEL=local:<hf-id>`` and ``dry_run=False``.
     """
+    if dry_run or is_simulation(cfg):
+        cfg = replace(cfg, home=Path(cfg.home) / "simulation", simulation=True)
+    elif not cfg.model.startswith("local:") and not cfg.allow_api_eval:
+        raise LearningDenied("external API evaluation is not authorized")
     cfg.ensure_dirs()
-    endpoint = get_endpoint(cfg, dry_run=dry_run)
+    endpoint = get_endpoint(cfg, dry_run=dry_run or cfg.simulation)
     tasks = load_bank()
     state = load_state(cfg)
 

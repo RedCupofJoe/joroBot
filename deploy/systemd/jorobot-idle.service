@@ -1,0 +1,10 @@
+[Unit]
+Description=JoroBot idle sleep cycle
+Documentation=file:///usr/share/doc/jorobot/README.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -m jorobot.idle
+Environment=JOROBOT_RESOURCE_PROFILE=cpu
+Environment=JOROBOT_SHUTDOWN_LEARNING=1
+Nice=10
