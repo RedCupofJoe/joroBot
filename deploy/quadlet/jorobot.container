@@ -1,0 +1,17 @@
+# Optional rootless Podman Quadlet. It is not required for plugin-mode learning.
+# Do not mount foundational model weights. The evaluation sandbox is a
+# different container and is not started by this unit.
+
+[Container]
+Image=localhost/jorobot:local
+ContainerName=jorobot
+Environment=JOROBOT_HOME=/data
+Environment=JOROBOT_RESOURCE_PROFILE=cpu
+Volume=jorobot-data.volume:/data:Z
+Network=pasta
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

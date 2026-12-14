@@ -51,7 +51,7 @@ make install-standalone                         # force the self-contained harne
 make ui                                           # build the PatternFly console
 make start                                        # PatternFly console; OpenCode on the next port
 make stop                                         # idle evaluation, then shut it down
-.venv/bin/python -m pytest tests/ -q              # tests (111, must stay green)
+.venv/bin/python -m pytest tests/ -q              # tests (115, must stay green)
 .venv/bin/python scripts/run_idle_session.py --dry-run   # offline end-to-end demo
 .venv/bin/python scripts/show_ledger.py           # what the harness learned
 ```

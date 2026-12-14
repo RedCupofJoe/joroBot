@@ -1,7 +1,7 @@
 # JoroBot implementation tracker
 
 Status of [JOROBOT_IMPLEMENTATION_V2_1.md](JOROBOT_IMPLEMENTATION_V2_1.md).
-Phase 8 is the current boundary. Phase 9 has not started.
+Phase 9 is complete. There is no further phase in the v2.1 plan.
 
 The reviewed upgrade is in the working tree as an uncommitted merge.
 Nothing has been pushed.
@@ -39,7 +39,7 @@ and the tests for those paths. It does not change `pyproject.toml`.
 | 6 Efficient model engineering | Implemented. Acceptance met. A live Transformers or vLLM deploy was not run. |
 | 7 Artificial sleep cycle and scheduler | Implemented. Acceptance met. A systemd timer was not enabled on this machine. |
 | 8 PatternFly console extensions | Implemented on the existing PatternFly console. Acceptance met. A live OpenCode session was not available. |
-| 9 Research, packaging, and portability | Not started. |
+| 9 Research, packaging, and portability | Implemented. Acceptance met. The container image was not built and the research extra was not installed. |
 
 ## Phase 0 results
 
@@ -557,6 +557,50 @@ On `127.0.0.1:4767` the overview showed standalone mode, model `served-model`, s
 | Plugin-only users are not required to install the frontend | Met. The plugin still loads without the console bundle. |
 | Frontend performance remains bounded as history grows | Met. List routes cap at 50 rows and the browser asks for 20. Full transcripts are not loaded. |
 
-## Carried into Phase 9
+## Phase 9 results
 
-There is no external Python SDK, no install profile extras beyond the existing optional groups, and no container image. The six-group research comparison has not been run.
+SciPy is listed in the optional `research` extra and was not installed. The frontend was not changed. The container image was not built.
+
+### Tests
+
+```text
+.venv/bin/python -m pytest tests/ -q
+114 passed, 1 skipped in 3.32s
+```
+
+The skip is still the local-weights test. There are 115 test functions. `AGENTS.md` records that count.
+
+### What changed
+
+- `jorobot.sdk.JoroSDK` submits experience and outcomes, retrieves memory, diagnoses through the shared taxonomy and selector, schedules the existing sleep cycle, reads ledger evidence, and rolls back a deployment only when promotion is authorized.
+- Profiles CORE, PLUGIN, STANDALONE, LOCAL, and RESEARCH map to one package. `make install-core` installs the Python package and does not start the console. Existing `make install`, `make start`, and `make stop` are unchanged. `make start` still does not install dependencies.
+- `Containerfile` and `deploy/quadlet/jorobot.container` are optional. The image definition does not copy model weights. Plugin learning does not use the container. The grading sandbox remains a separate image.
+- `run_comparison` runs groups A–F on the five-task smoke fixture and one CPU seed. Steering is measured against the static fake answers. Rank-1 and combined weight groups are unavailable. Capability retention is null. The record says the run is not evidence that learning improved.
+- Platform notes are in `docs/DEPLOYMENT.md`. The suite ran on Fedora. Windows and macOS were not executed.
+
+### Performance
+
+The full suite took 3.32 s. The six-group comparison grades the smoke bank twice with the in-process fake executor. No image pull and no SciPy install were performed.
+
+### Security
+
+SDK rollback raises when `allow_promotion` is off. Scheduling still requires `JOROBOT_ALLOW_BACKGROUND`. The container file does not embed weights or the grading sandbox.
+
+### Not verified
+
+| Item | Why |
+|---|---|
+| Building or running the container | That would pull a base image. The file was checked, not built. |
+| SciPy, EvalPlus, and the other research packages | They were not installed. |
+| Windows and macOS | The suite ran on Fedora only. |
+
+## Phase 9 acceptance
+
+| Criterion | Status |
+|---|---|
+| External applications can use the existing services | Met. The SDK delegates to memory, selection, the sleep cycle, the ledger, and deployment rollback. |
+| Profiles are one application | Met. They select extras and directories. They do not fork the package. |
+| Containers are optional and weight-free | Met as file definitions. The image was not built. |
+| The six-group comparison does not claim a learning improvement | Met. Rank-1 groups are unavailable, retention is null, and the interpretation says it is not evidence. |
+
+The v2.1 plan has no phase after this one. Uncommitted work remains until it is committed.

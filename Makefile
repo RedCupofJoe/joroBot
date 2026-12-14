@@ -25,9 +25,10 @@ JOROBOT_PORT ?= 4747
 export JOROBOT_HOST
 export JOROBOT_PORT
 
-.PHONY: help install install-plugin install-standalone uninstall-plugin python-harness ui start stop status
+.PHONY: help install install-core install-plugin install-standalone uninstall-plugin python-harness ui start stop status
 
 help:
+	@echo "make install-core         Python learning package only; does not start the console"
 	@echo "make install              plugin if OpenCode or OpenChamber is installed, else the harness"
 	@echo "make install-plugin       plugin for an existing OpenCode or OpenChamber"
 	@echo "make install-standalone   this repository as the coding harness"
@@ -42,6 +43,8 @@ python-harness:
 	$(PYTHON) -m venv $(ROOT)/.venv
 	cd $(ROOT) && $(PY) -m pip install -U pip
 	cd $(ROOT) && $(PY) -m pip install -e '.[dev,ledger]'
+
+install-core: python-harness
 
 install: python-harness
 	$(PY) $(ROOT)/scripts/install.py auto

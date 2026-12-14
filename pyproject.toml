@@ -23,6 +23,9 @@ local = [
     "accelerate>=1.0",
 ]
 dev = ["pytest>=8.0"]
+# Optional statistical extra. EvalPlus, HumanEval, Hypothesis, Optuna, and
+# vLLM stay runtime-detected and are not installed by this extra.
+research = ["scipy>=1.11"]
 
 [build-system]
 requires = ["setuptools>=68"]
